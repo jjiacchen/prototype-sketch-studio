@@ -6,7 +6,14 @@ import { GroovePad } from "@/components/GroovePad";
 import { Button } from "@/components/ui/button";
 import { useGroovePlayback } from "@/hooks/use-groove-playback";
 import { useOrigin } from "@/hooks/use-origin";
-import { MIN_NOTES, countNotes, encodeGroove, type Groove } from "@/lib/groove";
+import {
+  MIN_NOTES,
+  countNotes,
+  encodeFigure,
+  encodeGroove,
+  type Figure,
+  type Groove,
+} from "@/lib/groove";
 
 const DESCRIPTION = "对着摄像头随意律动，动作变成一段音乐。把链接发给朋友，看对方能不能只凭听就跳出一样的旋律。";
 
@@ -25,21 +32,25 @@ export const Route = createFileRoute("/")({
 });
 
 const STEPS = [
-  { title: "你来律动", text: "对着摄像头随意摆动 6 秒，动作变成一段音乐。" },
-  { title: "朋友来猜", text: "对方只能听到音乐，要靠耳朵猜你是怎么动的。" },
+  { title: "你来律动", text: "对着摄像头举手摆动 6 秒，手的高低变成一段旋律。" },
+  { title: "朋友来猜", text: "对方听着音乐，可以看你的小人影提示，模仿你的动作。" },
   { title: "揭晓对比", text: "两段律动和音乐叠在一起，看看有多像。" },
 ];
 
 function Index() {
   const [groove, setGroove] = useState<Groove | null>(null);
+  const [figure, setFigure] = useState<Figure | null>(null);
   const { playing, play, stop } = useGroovePlayback();
   const origin = useOrigin();
   const enough = groove !== null && countNotes(groove) >= MIN_NOTES;
-  const code = groove ? encodeGroove(groove) : "";
+  const share = groove
+    ? { g: encodeGroove(groove), ...(figure ? { f: encodeFigure(figure) } : {}) }
+    : null;
 
   const retry = () => {
     stop();
     setGroove(null);
+    setFigure(null);
   };
 
   return (
@@ -65,10 +76,13 @@ function Index() {
 
         <div className="space-y-4">
           <GroovePad
-            trails={groove ? [{ groove, player: "a" }] : []}
+            trails={groove ? [{ groove, player: "a", figure }] : []}
             recordAs={groove ? null : "a"}
             playStep={playing?.step ?? null}
-            onRecorded={setGroove}
+            onRecorded={(recorded, recordedFigure) => {
+              setGroove(recorded);
+              setFigure(recordedFigure);
+            }}
           />
           {groove ? (
             <div className="space-y-4">
@@ -83,18 +97,18 @@ function Index() {
                   重来
                 </Button>
               </div>
-              {enough ? (
+              {enough && share ? (
                 <div className="space-y-2">
                   <p className="text-sm text-muted-foreground">
-                    把这个链接发给朋友，对方打开后只能听到音乐，看不到你的动作。
+                    把这个链接发给朋友。对方能听到音乐、看到你的小人影提示，看不到你的真实画面。
                   </p>
                   <CopyLink
                     label="出题链接"
-                    url={`${origin}/guess?g=${code}`}
+                    url={`${origin}/guess?${new URLSearchParams(share).toString()}`}
                   />
                   <Link
                     to="/guess"
-                    search={{ g: code }}
+                    search={share}
                     className="inline-block text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
                   >
                     自己先打开看看

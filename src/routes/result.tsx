@@ -7,15 +7,14 @@ import { PianoRoll } from "@/components/PianoRoll";
 import { Button } from "@/components/ui/button";
 import { useGroovePlayback, type PlayKind } from "@/hooks/use-groove-playback";
 import { useOrigin } from "@/hooks/use-origin";
-import { decodeGroove, similarityScore } from "@/lib/groove";
+import { decodeFigure, decodeGroove, similarityScore } from "@/lib/groove";
+import { textParams } from "@/lib/search";
 
 const DESCRIPTION = "原来的律动和模仿的律动叠在一起，听一听、看一看两段音乐有多像。";
 
 export const Route = createFileRoute("/result")({
-  validateSearch: (search: Record<string, unknown>): { g?: string; r?: string } => ({
-    ...(typeof search["g"] === "string" ? { g: search["g"] } : {}),
-    ...(typeof search["r"] === "string" ? { r: search["r"] } : {}),
-  }),
+  validateSearch: (search: Record<string, unknown>) =>
+    textParams(search, ["g", "f", "r", "rf"] as const),
   head: () => ({
     meta: [
       { title: "律动对比结果 · 律动回声" },
@@ -39,9 +38,12 @@ function verdict(score: number): string {
 const noop = () => {};
 
 function Result() {
-  const { g, r } = Route.useSearch();
+  const search = Route.useSearch();
+  const { g, f, r, rf } = search;
   const original = useMemo(() => decodeGroove(g), [g]);
   const guess = useMemo(() => decodeGroove(r), [r]);
+  const figure = useMemo(() => decodeFigure(f), [f]);
+  const guessFigure = useMemo(() => decodeFigure(rf), [rf]);
   const { playing, play, stop } = useGroovePlayback();
   const origin = useOrigin();
 
@@ -108,12 +110,15 @@ function Result() {
               </Button>
             ))}
           </div>
-          <p className="text-xs text-muted-foreground">“同时听”时原曲在左耳，模仿在右耳。</p>
+          <p className="text-xs text-muted-foreground">
+            {figure || guessFigure ? "播放时，两个小人会一起重演当时的动作。" : ""}
+            “同时听”时原曲在左耳，模仿在右耳。
+          </p>
           <div className="space-y-2">
             <p className="text-sm text-muted-foreground">把结果发回给出题的朋友：</p>
             <CopyLink
               label="结果链接"
-              url={`${origin}/result?g=${g}&r=${r}`}
+              url={`${origin}/result?${new URLSearchParams(search).toString()}`}
             />
           </div>
           <Button asChild variant="outline">
@@ -126,8 +131,8 @@ function Result() {
             <h2 className="text-sm font-medium">两个人是怎么动的</h2>
             <GroovePad
               trails={[
-                { groove: original, player: "a" },
-                { groove: guess, player: "b" },
+                { groove: original, player: "a", figure },
+                { groove: guess, player: "b", figure: guessFigure },
               ]}
               recordAs={null}
               playStep={playing?.step ?? null}
@@ -138,7 +143,7 @@ function Result() {
             <h2 className="text-sm font-medium">两段音乐逐拍对比</h2>
             <PianoRoll original={original} guess={guess} playStep={playing?.step ?? null} />
             <p className="text-xs text-muted-foreground">
-              从左到右是 6 秒时间，越高音越靠上。两种颜色重叠得越多，音乐越像。
+              从左到右是 6 秒时间，越高的音越靠上。两种颜色重叠得越多，音乐越像。
             </p>
           </div>
         </div>

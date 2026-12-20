@@ -10,10 +10,10 @@ export function unlockAudio(): AudioContext {
 }
 
 function note(ctx: AudioContext, out: AudioNode, point: Point, when: number) {
-  const brightness = 1 - point.y;
+  const brightness = point.x;
   const osc = ctx.createOscillator();
   osc.type = "triangle";
-  osc.frequency.value = noteFrequency(noteIndex(point.x));
+  osc.frequency.value = noteFrequency(noteIndex(point));
   const filter = ctx.createBiquadFilter();
   filter.type = "lowpass";
   filter.frequency.value = 500 + brightness * 4200;

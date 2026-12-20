@@ -22,7 +22,7 @@ export function PianoRoll({
           <rect
             key={`a${i}`}
             x={i + 0.05}
-            y={NOTE_COUNT - 1 - noteIndex(step.x)}
+            y={NOTE_COUNT - 1 - noteIndex(step)}
             width={0.9}
             height={0.5}
             className="fill-player-a"
@@ -34,7 +34,7 @@ export function PianoRoll({
           <rect
             key={`b${i}`}
             x={i + 0.05}
-            y={NOTE_COUNT - 1 - noteIndex(step.x) + 0.5}
+            y={NOTE_COUNT - 1 - noteIndex(step) + 0.5}
             width={0.9}
             height={0.5}
             className="fill-player-b"

@@ -33,3 +33,4 @@ use the editor.
 - A round's data travels in the link (`encodeGroove`/`decodeGroove` in `src/lib/groove.ts`); there is no backend. Why: two players on separate devices need no accounts or storage.
 - Game rules (step timing, note mapping, scoring, link format) live in `src/lib/groove.ts` and are covered by `src/test/groove.test.ts`; sound lives in `src/lib/groove-audio.ts` and is called only from handlers/effects. Why: keeps rules testable and SSR-safe.
 - Camera frames are analysed in the browser only and never sent anywhere. Why: privacy promise shown to players.
+- Body tracking uses MediaPipe Pose (`@mediapipe/tasks-vision`, loaded in `src/lib/pose-tracker.ts` from a click handler; wasm and model come from CDN). Which hand plays and the nine-joint figure live in `src/lib/pose.ts`. Why: same library as the owner's air-orchestra prototype, and pose gives the figure shown as a hint.
