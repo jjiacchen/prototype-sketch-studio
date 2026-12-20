@@ -1,23 +1,112 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { CopyLink } from "@/components/CopyLink";
+import { GameShell } from "@/components/GameShell";
+import { GroovePad } from "@/components/GroovePad";
+import { Button } from "@/components/ui/button";
+import { useGroovePlayback } from "@/hooks/use-groove-playback";
+import { useOrigin } from "@/hooks/use-origin";
+import { MIN_NOTES, countNotes, encodeGroove, type Groove } from "@/lib/groove";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
+const DESCRIPTION = "对着摄像头随意律动，动作变成一段音乐。把链接发给朋友，看对方能不能只凭听就跳出一样的旋律。";
+
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "律动回声 · 用身体写一段音乐，让朋友来猜" },
+      { name: "description", content: DESCRIPTION },
+      { property: "og:title", content: "律动回声 · 用身体写一段音乐，让朋友来猜" },
+      { property: "og:description", content: DESCRIPTION },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
+const STEPS = [
+  { title: "你来律动", text: "对着摄像头随意摆动 6 秒，动作变成一段音乐。" },
+  { title: "朋友来猜", text: "对方只能听到音乐，要靠耳朵猜你是怎么动的。" },
+  { title: "揭晓对比", text: "两段律动和音乐叠在一起，看看有多像。" },
+];
+
 function Index() {
+  const [groove, setGroove] = useState<Groove | null>(null);
+  const { playing, play, stop } = useGroovePlayback();
+  const origin = useOrigin();
+  const enough = groove !== null && countNotes(groove) >= MIN_NOTES;
+  const code = groove ? encodeGroove(groove) : "";
+
+  const retry = () => {
+    stop();
+    setGroove(null);
+  };
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
+    <GameShell step="第 1 步 · 出题">
+      <section className="grid gap-8 py-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start">
+        <div className="space-y-6">
+          <h1 className="font-display text-5xl leading-tight sm:text-6xl">
+            <span className="block">用身体写段音乐</span>
+            <span className="block text-player-a">让朋友来猜</span>
+          </h1>
+          <ol className="space-y-4">
+            {STEPS.map((item, i) => (
+              <li key={item.title} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
+                <span className="font-display text-2xl text-muted-foreground">{i + 1}</span>
+                <div>
+                  <p className="font-medium">{item.title}</p>
+                  <p className="text-sm text-muted-foreground">{item.text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        <div className="space-y-4">
+          <GroovePad
+            trails={groove ? [{ groove, player: "a" }] : []}
+            recordAs={groove ? null : "a"}
+            playStep={playing?.step ?? null}
+            onRecorded={setGroove}
+          />
+          {groove ? (
+            <div className="space-y-4">
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="secondary"
+                  onClick={() => (playing ? stop() : play("a", [{ groove, pan: 0 }]))}
+                >
+                  {playing ? "停止" : "听一遍"}
+                </Button>
+                <Button variant="outline" onClick={retry}>
+                  重来
+                </Button>
+              </div>
+              {enough ? (
+                <div className="space-y-2">
+                  <p className="text-sm text-muted-foreground">
+                    把这个链接发给朋友，对方打开后只能听到音乐，看不到你的动作。
+                  </p>
+                  <CopyLink
+                    label="出题链接"
+                    url={`${origin}/guess?g=${code}`}
+                  />
+                  <Link
+                    to="/guess"
+                    search={{ g: code }}
+                    className="inline-block text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                  >
+                    自己先打开看看
+                  </Link>
+                </div>
+              ) : (
+                <p className="text-sm text-destructive">动作太少，音乐几乎是空的。点“重来”再律动一次。</p>
+              )}
+            </div>
+          ) : null}
+        </div>
+      </section>
+    </GameShell>
   );
 }

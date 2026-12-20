@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- A round's data travels in the link (`encodeGroove`/`decodeGroove` in `src/lib/groove.ts`); there is no backend. Why: two players on separate devices need no accounts or storage.
+- Game rules (step timing, note mapping, scoring, link format) live in `src/lib/groove.ts` and are covered by `src/test/groove.test.ts`; sound lives in `src/lib/groove-audio.ts` and is called only from handlers/effects. Why: keeps rules testable and SSR-safe.
+- Camera frames are analysed in the browser only and never sent anywhere. Why: privacy promise shown to players.
